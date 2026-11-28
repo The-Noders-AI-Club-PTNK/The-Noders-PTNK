@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase'
+import { createClient, createTokenClient } from '@/lib/supabase'
 
 // GET /api/posts - List posts with filtering
 export async function GET(request: NextRequest) {
@@ -132,12 +132,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create a new client with the session for RLS
-    const supabase = createClient()
-    await supabase.auth.setSession({
-      access_token: token,
-      refresh_token: token // Using same token as refresh for API routes
-    })
+    // Client that acts as the verified user so RLS sees their auth.uid()
+    const supabase = createTokenClient(token)
 
     // Parse request body
     const postData = await request.json()
