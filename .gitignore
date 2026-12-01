@@ -6,3 +6,6 @@ node_modules
 !.env.local.example
 
 CLAUDE.md
+
+test-results/
+playwright-report/
