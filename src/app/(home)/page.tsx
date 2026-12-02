@@ -19,9 +19,8 @@ export const metadata = generateSEOMetadata({
 })
 
 /**
- * Set this once real event photography exists (e.g. a file in /public). Until
- * then the hero shows the latest community post's cover with a real caption,
- * so nothing on the page is placeholder art.
+ * Optional static fallback if real event photography is placed in /public.
+ * Priority is: admin-pinned post -> HERO_PHOTO -> latest Community Activities post.
  */
 const HERO_PHOTO: { src: string; alt: string; caption: string } | null = null
 
@@ -81,7 +80,7 @@ const POST_FIELDS = `
 async function getHomeData() {
   const supabase = createClient()
   try {
-    const [projectsCount, featured, recent, posts, members] = await Promise.all([
+    const [projectsCount, featured, recent, posts, pinnedPosts, members] = await Promise.all([
       supabase.from('projects').select('*', { count: 'exact', head: true }).in('status', ['active', 'completed']),
       supabase
         .from('projects')
@@ -103,6 +102,14 @@ async function getHomeData() {
         .eq('category', 'Community Activities')
         .order('published_at', { ascending: false })
         .limit(4),
+      supabase
+        .from('posts')
+        .select(POST_FIELDS)
+        .eq('status', 'published')
+        .eq('featured', true)
+        .not('thumbnail_image_id', 'is', null)
+        .order('published_at', { ascending: false })
+        .limit(1),
       supabase.from('profiles').select('id, full_name, username, role').order('full_name', { ascending: true }),
     ])
 
@@ -118,18 +125,26 @@ async function getHomeData() {
       return aCore - bCore || (a.full_name || '').localeCompare(b.full_name || '')
     })
 
+    type RawHomePost = Omit<HomePost, 'author'> & {
+      author?: { full_name: string | null } | Array<{ full_name: string | null }> | null
+    }
+    const normalizePost = (p: RawHomePost): HomePost => ({
+      ...p,
+      author: Array.isArray(p.author) ? p.author[0] : p.author,
+    })
+
+    const pinnedPost = ((pinnedPosts.data as unknown as RawHomePost[]) || []).map(normalizePost)[0] ?? null
+
     return {
       projectsCount: projectsCount.count || 0,
       projects,
-      posts: ((posts.data as unknown as HomePost[]) || []).map((p) => ({
-        ...p,
-        author: Array.isArray(p.author) ? p.author[0] : p.author,
-      })),
+      posts: ((posts.data as unknown as RawHomePost[]) || []).map(normalizePost),
+      pinnedPost,
       members: memberList,
     }
   } catch (error) {
     console.error('Failed to load homepage data:', error)
-    return { projectsCount: 0, projects: [] as HomeProject[], posts: [] as HomePost[], members: [] as HomeMember[] }
+    return { projectsCount: 0, projects: [] as HomeProject[], posts: [] as HomePost[], pinnedPost: null as HomePost | null, members: [] as HomeMember[] }
   }
 }
 
@@ -147,21 +162,35 @@ function projectImage(p: HomeProject) {
   return p.thumbnail_image?.public_url || p.thumbnail_url || null
 }
 
+function postToHeroFigure(post: HomePost) {
+  return {
+    src: post.thumbnail_image!.public_url,
+    alt: post.thumbnail_image!.alt_text || cleanTitle(post.title),
+    caption: cleanTitle(post.title),
+    href: `/posts/${post.slug}`,
+  }
+}
+
 export default async function HomePage() {
-  const { projectsCount, projects, posts, members } = await getHomeData()
+  const { projectsCount, projects, posts, pinnedPost, members } = await getHomeData()
   const paic = CONTESTS[0]
 
   const heroFallback = posts.find((p) => p.category === 'Community Activities' && p.thumbnail_image?.public_url)
-  const heroFigure = HERO_PHOTO
-    ? { src: HERO_PHOTO.src, alt: HERO_PHOTO.alt, caption: HERO_PHOTO.caption, href: null as string | null }
-    : heroFallback
-      ? {
-          src: heroFallback.thumbnail_image!.public_url,
-          alt: heroFallback.thumbnail_image!.alt_text || cleanTitle(heroFallback.title),
-          caption: cleanTitle(heroFallback.title),
-          href: `/posts/${heroFallback.slug}`,
-        }
-      : null
+  const heroFigure = pinnedPost?.thumbnail_image?.public_url
+    ? postToHeroFigure(pinnedPost)
+    : HERO_PHOTO
+      ? { src: HERO_PHOTO.src, alt: HERO_PHOTO.alt, caption: HERO_PHOTO.caption, href: null as string | null }
+      : heroFallback
+        ? postToHeroFigure(heroFallback)
+        : null
+
+  const courseFacts = [
+    { value: '144', label: 'total registrations', note: 'snapshot 02 Dec 2026' },
+    { value: '82 / 62', label: 'PTNK / non-PTNK', note: '56.9% PTNK learners' },
+    { value: '82', label: 'starting from zero', note: 'no prior AI experience' },
+    { value: '96 / 68', label: 'VOAI / VAIO interest', note: '92 interested in research' },
+    { value: '14 × 3h', label: '42h live instruction', note: '12 Dec 2026 – 20 Mar 2027' },
+  ]
 
   const facts = [
     { value: members.length, label: 'members' },
@@ -209,15 +238,19 @@ export default async function HomePage() {
       <section className="bg-navy text-white">
         <Container className="flex flex-wrap items-center gap-14 pt-10 pb-14 sm:pt-14 sm:pb-[72px] lg:pt-16">
           <div className="min-w-0 flex-[1_1_500px]">
-            <p className="mb-6 text-[15px] text-on-navy">High School for the Gifted VNUHCM</p>
+            <p className="mb-5 text-[15px] text-on-navy">High School for the Gifted VNUHCM · Road to VOAI 2026–2027</p>
             <h1 className="mb-6 max-w-[620px] text-[36px] sm:text-[46px] lg:text-[56px] font-bold leading-[1.05] tracking-[-0.035em]">
-              A student-led community building real things with AI.
+              Road to VOAI 2026–2027: Learn AI from zero, for free.
             </h1>
-            <p className="mb-9 max-w-[540px] text-lg leading-relaxed text-on-navy">
-              Run by PTNK students, for students. We ship tools our classmates actually use, run AI contests on our own
-              platform, and teach short courses for anyone who wants to start.
+            <p className="mb-5 max-w-[540px] text-lg leading-relaxed text-on-navy">
+              Taking beginners from Python and
+              math to PyTorch, computer vision, NLP, LLMs, and 13 hands-on mini-contests for VOAI &amp; IOAI 2027.
             </p>
-            <div className="flex flex-wrap items-center gap-3.5">
+            <p className="mb-8 max-w-[540px] font-mono text-[13px] leading-relaxed text-on-navy/90">
+              100% free &amp; online · Saturdays 19:00–22:00 · 144 registrations (82 PTNK · 82 beginners)
+            </p>
+            {/* see what we've built + join now */}
+            {/* <div className="flex flex-wrap items-center gap-3.5">
               <Link
                 href="/products"
                 className="inline-flex min-h-[50px] items-center gap-2.5 rounded-md bg-white px-[22px] font-semibold text-navy-dark transition-colors hover:bg-on-navy"
@@ -230,6 +263,21 @@ export default async function HomePage() {
                 className="inline-flex min-h-[50px] items-center rounded-md border border-white/55 px-[22px] font-semibold text-white transition-colors hover:border-white"
               >
                 How to join
+              </a>
+            </div> */}
+            <div className="flex flex-wrap items-center gap-3.5">
+              <Link
+                href="/course-application"
+                className="inline-flex min-h-[50px] items-center gap-2.5 rounded-md bg-white px-[22px] font-semibold text-navy-dark transition-colors hover:bg-on-navy"
+              >
+                Register now
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <a
+                href="/booklet-roadtoai2627"
+                className="inline-flex min-h-[50px] items-center rounded-md border border-white/55 px-[22px] font-semibold text-white transition-colors hover:border-white"
+              >
+                Learn more
               </a>
             </div>
           </div>
@@ -264,14 +312,43 @@ export default async function HomePage() {
         </Container>
 
         <Container>
-          <dl className="grid grid-cols-2 border-t border-white/[0.22] sm:grid-cols-3 lg:grid-cols-5">
-            {facts.map((fact) => (
-              <div key={fact.label} className="flex flex-col-reverse gap-2 pt-7 pb-8 pr-5">
-                <dt className="text-sm leading-snug text-on-navy">{fact.label}</dt>
-                <dd className="font-mono text-[36px] font-medium leading-none tracking-[-0.02em] text-white">{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="border-t border-white/[0.22] pt-7 pb-7">
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <p className="font-mono text-xs uppercase tracking-[0.08em] text-white/90">
+                Road to VOAI 2026–2027 · Course &amp; registration stats
+              </p>
+              <p className="text-xs text-on-navy/80">
+                Registration snapshot (02 Dec 2026) &amp; VAIO qualification round result (04 Nov 2026)
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+              {courseFacts.map((fact) => (
+                <div key={fact.label} className="flex flex-col-reverse justify-end gap-1.5 pr-5">
+                  <dt className="text-sm leading-snug text-on-navy">
+                    {fact.label}
+                    <span className="mt-0.5 block text-xs text-on-navy/75">{fact.note}</span>
+                  </dt>
+                  <dd className="font-mono text-[24px] sm:text-[28px] font-medium leading-none tracking-[-0.02em] text-white">
+                    {fact.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="border-t border-white/[0.22] pt-6">
+            <p className="font-mono text-xs uppercase tracking-[0.08em] text-on-navy/80">
+              The Noders PTNK · Community totals
+            </p>
+            <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+              {facts.map((fact) => (
+                <div key={fact.label} className="flex flex-col-reverse gap-2 pt-5 pb-8 pr-5">
+                  <dt className="text-sm leading-snug text-on-navy">{fact.label}</dt>
+                  <dd className="font-mono text-[36px] font-medium leading-none tracking-[-0.02em] text-white">{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </Container>
       </section>
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase'
+import { createClient, createTokenClient } from '@/lib/supabase'
 
 // GET /api/posts/[id] - Get specific post with blocks
 export async function GET(
@@ -10,17 +10,11 @@ export async function GET(
   try {
     const { id } = params
 
-    // Check if authenticated and set session for RLS
-    const supabase: any = createClient()
     const authHeader = request.headers.get('authorization')
-
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.replace('Bearer ', '')
-      await supabase.auth.setSession({
-        access_token: token,
-        refresh_token: token
-      })
-    }
+    const token = authHeader && authHeader.startsWith('Bearer ')
+      ? authHeader.replace('Bearer ', '')
+      : null
+    const supabase: any = token ? createTokenClient(token) : createClient()
 
     // Get post with author and thumbnail
     const { data: post, error: postError } = await supabase
@@ -175,17 +169,13 @@ export async function PUT(
       )
     }
 
-    // Create client with session for RLS
-    const supabase: any = createClient()
-    await supabase.auth.setSession({
-      access_token: token,
-      refresh_token: token
-    })
+    // Create token-scoped client for RLS
+    const supabase: any = createTokenClient(token)
 
     // Check if post exists and get user role
     const { data: post, error: checkError } = await supabase
       .from('posts')
-      .select('author_id, status, slug')
+      .select('author_id, status, slug, thumbnail_image_id, featured')
       .eq('id', id)
       .single()
 
@@ -228,6 +218,13 @@ export async function PUT(
         postUpdates[key] = updates[key]
       }
     })
+
+    if ('featured' in postUpdates && !isAdmin) {
+      return NextResponse.json(
+        { success: false, error: 'Only admins can pin a post to the homepage hero' },
+        { status: 403 }
+      )
+    }
 
     // Validate if updating title or summary
     if (postUpdates.title && postUpdates.title.length > 100) {
@@ -331,6 +328,36 @@ export async function PUT(
       postUpdates.published_at = new Date().toISOString()
     }
 
+    // Keep hero pin valid: only one published post with a thumbnail can be pinned
+    const nextStatus = postUpdates.status ?? post.status
+    const nextThumbnailId = 'thumbnail_image_id' in postUpdates
+      ? postUpdates.thumbnail_image_id
+      : post.thumbnail_image_id
+
+    if (postUpdates.featured === true) {
+      if (nextStatus !== 'published' || !nextThumbnailId) {
+        return NextResponse.json(
+          { success: false, error: 'Only published posts with a thumbnail image can be pinned to the hero' },
+          { status: 400 }
+        )
+      }
+
+      const { error: unpinError } = await supabase
+        .from('posts')
+        .update({ featured: false })
+        .eq('featured', true)
+        .neq('id', id)
+
+      if (unpinError) {
+        return NextResponse.json(
+          { success: false, error: 'Failed to replace currently pinned hero post: ' + unpinError.message },
+          { status: 500 }
+        )
+      }
+    } else if (post.featured && (nextStatus !== 'published' || !nextThumbnailId)) {
+      postUpdates.featured = false
+    }
+
     // Update post
     const { data: updatedPost, error: updateError } = await supabase
       .from('posts')
@@ -346,6 +373,7 @@ export async function PUT(
       )
     }
 
+    revalidatePath('/')
     revalidatePath('/posts')
 
     return NextResponse.json({
@@ -392,12 +420,8 @@ export async function DELETE(
       )
     }
 
-    // Create client with session for RLS
-    const supabase: any = createClient()
-    await supabase.auth.setSession({
-      access_token: token,
-      refresh_token: token
-    })
+    // Create token-scoped client for RLS
+    const supabase: any = createTokenClient(token)
 
     // Check if post exists and get user role
     const { data: post, error: checkError } = await supabase
@@ -443,6 +467,7 @@ export async function DELETE(
       )
     }
 
+    revalidatePath('/')
     revalidatePath('/posts')
 
     return NextResponse.json({

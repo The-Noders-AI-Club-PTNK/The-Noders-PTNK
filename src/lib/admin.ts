@@ -26,6 +26,8 @@ export interface AdminPost {
   title: string
   status: 'draft' | 'published' | 'archived'
   category: string
+  featured: boolean
+  thumbnail_url: string | null
   view_count: number
   upvote_count: number
   published_at: string | null
@@ -97,7 +99,7 @@ export async function fetchAdminData(): Promise<AdminData> {
   const db: any = createClient()
   const [members, posts, products, credits, certificates, batches, templates, logs, logMembers, terms] = await Promise.all([
     db.from('profiles').select('id, full_name, username, role, contest_count, bio, avatar_url, social_links, created_at').order('full_name'),
-    db.from('posts').select('id, slug, title, status, category, view_count, upvote_count, published_at, created_at, updated_at, author_id').order('published_at', { ascending: false, nullsFirst: true }),
+    db.from('posts').select('id, slug, title, status, category, featured, view_count, upvote_count, published_at, created_at, updated_at, author_id, thumbnail_image:images!posts_thumbnail_image_id_fkey(public_url)').order('published_at', { ascending: false, nullsFirst: true }),
     db.from('projects').select('id, title, status, featured, created_by, details, demo_url, video_url, thumbnail_url, created_at, thumbnail_image:images!projects_thumbnail_image_id_fkey(public_url)').order('created_at', { ascending: false }),
     db.from('project_contributors').select('project_id, user_id'),
     db.from('certificates').select('*').order('certificate_id'),
@@ -109,7 +111,13 @@ export async function fetchAdminData(): Promise<AdminData> {
   ])
   return {
     members: members.data || [],
-    posts: (posts.data || []).map((p: any) => ({ ...p, view_count: p.view_count || 0, upvote_count: p.upvote_count || 0 })),
+    posts: (posts.data || []).map((p: any) => ({
+      ...p,
+      featured: Boolean(p.featured),
+      thumbnail_url: p.thumbnail_image?.public_url || null,
+      view_count: p.view_count || 0,
+      upvote_count: p.upvote_count || 0,
+    })),
     products: (products.data || []).map((p: any) => ({ ...p, thumbnail: p.thumbnail_image?.public_url || p.thumbnail_url || null })),
     credits: credits.data || [],
     certificates: certificates.data || [],

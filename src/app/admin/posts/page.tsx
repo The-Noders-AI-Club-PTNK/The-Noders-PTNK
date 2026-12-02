@@ -3,11 +3,13 @@
 import Link from 'next/link'
 import { Suspense, useMemo, useState } from 'react'
 import { useAdmin } from '@/components/admin/AdminContext'
+import { useAuth } from '@/components/AuthProvider'
 import { useToast } from '@/components/Toast'
 import { btnPrimary } from '@/components/dashboard/ui'
 import { AdminPost, median, nameOf } from '@/lib/admin'
 import { POST_CATEGORIES } from '@/lib/constants'
 import { formatDay, topicOf } from '@/lib/dashboard'
+import { postQueries } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
 type Tab = 'published' | 'draft' | 'archived'
@@ -22,7 +24,8 @@ export default function PostsAdminPage() {
 }
 
 function PostsAdmin() {
-  const { data, ready, refresh, api } = useAdmin()
+  const { data, ready, refresh, patch, api } = useAdmin()
+  const { session } = useAuth()
   const { showToast } = useToast()
   const [tab, setTab] = useState<Tab>('published')
   const [q, setQ] = useState('')
@@ -30,6 +33,7 @@ function PostsAdmin() {
   const [awarding, setAwarding] = useState<string | null>(null)
   const [pts, setPts] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pinning, setPinning] = useState<string | null>(null)
 
   const template = data.templates.find((t) => t.name === POST_TASK)
   const postLogs = data.logs.filter((l) => l.task_name === POST_TASK)
@@ -53,6 +57,33 @@ function PostsAdmin() {
     return Array.from(m.entries()).sort((a, b) => b[1] - a[1])
   }, [data.posts])
   const silent = data.members.length - writers.length
+
+  const pinnedPost = data.posts.find((p) => p.status === 'published' && p.featured && p.thumbnail_url) || null
+
+  const toggleHeroPin = async (p: AdminPost) => {
+    const next = !p.featured
+    if (next && (p.status !== 'published' || !p.thumbnail_url)) {
+      showToast('error', 'Only published posts with a thumbnail can be pinned to the hero')
+      return
+    }
+    const prevPosts = data.posts
+    setPinning(p.id)
+    patch((d) => ({
+      ...d,
+      posts: d.posts.map((x) => ({
+        ...x,
+        featured: next ? x.id === p.id : x.id === p.id ? false : x.featured,
+      })),
+    }))
+    const { error } = await postQueries.updatePost(p.id, { featured: next }, session)
+    setPinning(null)
+    if (error) {
+      patch((d) => ({ ...d, posts: prevPosts }))
+      showToast('error', error.message)
+    } else {
+      showToast('success', next ? `“${p.title}” pinned to homepage hero` : `Removed “${p.title}” from homepage hero`)
+    }
+  }
 
   const award = async (p: AdminPost) => {
     const n = parseInt(pts, 10)
@@ -79,6 +110,46 @@ function PostsAdmin() {
   return (
     <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
       <section aria-label="Posts" className="min-w-0 flex-[1_1_760px]">
+        <div className="mb-6 rounded-xl border border-rule bg-paper px-4 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3.5">
+              {pinnedPost?.thumbnail_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={pinnedPost.thumbnail_url} alt="" className="aspect-video w-24 shrink-0 rounded-md object-cover" />
+              ) : (
+                <span className="flex aspect-video w-24 shrink-0 items-center justify-center rounded-md border border-dashed border-control text-[11px] text-text-disabled">
+                  Auto
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="font-mono text-xs uppercase tracking-wider text-text-tertiary">Homepage hero</p>
+                {pinnedPost ? (
+                  <>
+                    <Link href={`/posts/${pinnedPost.slug}`} className="block truncate font-semibold text-text-primary hover:text-link">
+                      {pinnedPost.title}
+                    </Link>
+                    <p className="text-[13px] text-text-tertiary">Pinned post thumbnail &amp; title appear in the hero.</p>
+                  </>
+                ) : (
+                  <p className="text-sm text-text-secondary">
+                    No post pinned · hero falls back to the latest Community Activities post with a thumbnail.
+                  </p>
+                )}
+              </div>
+            </div>
+            {pinnedPost && (
+              <button
+                type="button"
+                disabled={pinning === pinnedPost.id}
+                onClick={() => toggleHeroPin(pinnedPost)}
+                className="min-h-[32px] shrink-0 rounded-md border border-control px-3 text-[13px] font-semibold text-text-secondary hover:border-text-tertiary hover:text-text-primary disabled:opacity-50"
+              >
+                {pinning === pinnedPost.id ? 'Updating…' : 'Unpin'}
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="mb-1 flex flex-wrap items-center justify-between gap-3 border-b border-rule">
           <div role="tablist" aria-label="Status" className="flex gap-[22px] text-[15px] font-medium">
             {(['published', 'draft', 'archived'] as Tab[]).map((t) => (
@@ -124,7 +195,7 @@ function PostsAdmin() {
             const open = awarding === p.id
             return (
               <li key={p.id} className="border-b border-rule">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1.5 py-[11px] hover:bg-[#12151B] md:grid-cols-[92px_minmax(0,1fr)_48px_160px]">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1.5 py-[11px] hover:bg-[#12151B] md:grid-cols-[92px_minmax(0,1fr)_48px_auto]">
                   <span className="col-span-2 font-mono text-[13px] text-text-tertiary md:col-span-1">
                     {formatDay(p.status === 'draft' ? p.updated_at || p.created_at : p.published_at || p.created_at)}
                   </span>
@@ -138,20 +209,42 @@ function PostsAdmin() {
                   <span className={cn('hidden text-right font-mono text-sm md:block', p.status === 'published' ? 'text-text-primary' : 'text-text-disabled')}>
                     {p.status === 'published' ? p.view_count : '—'}
                   </span>
-                  <span className="flex justify-end">
+                  <span className="flex flex-wrap items-center justify-end gap-2">
                     {p.status === 'published' ? (
-                      logged !== undefined ? (
-                        <span className="text-[13px] text-[#6FD39F]">✓ {logged} pts logged</span>
-                      ) : (
+                      <>
                         <button
                           type="button"
-                          onClick={() => { setAwarding(open ? null : p.id); setPts(String(suggested)) }}
-                          aria-expanded={open}
-                          className="min-h-[32px] rounded-md border border-control px-2.5 text-[13px] font-semibold text-text-primary hover:border-text-tertiary"
+                          disabled={pinning === p.id || (!p.featured && !p.thumbnail_url)}
+                          onClick={() => toggleHeroPin(p)}
+                          title={
+                            p.featured
+                              ? 'Unpin from homepage hero'
+                              : p.thumbnail_url
+                                ? 'Pin thumbnail and title to homepage hero'
+                                : 'Add a thumbnail image before pinning to hero'
+                          }
+                          className={cn(
+                            'min-h-[32px] rounded-md border px-2.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+                            p.featured
+                              ? 'border-[#4A6BA8] bg-navy text-white hover:bg-navy-dark'
+                              : 'border-control text-text-secondary hover:border-text-tertiary hover:text-text-primary'
+                          )}
                         >
-                          Award points
+                          {pinning === p.id ? 'Saving…' : p.featured ? '★ On hero' : 'Pin to hero'}
                         </button>
-                      )
+                        {logged !== undefined ? (
+                          <span className="text-[13px] text-[#6FD39F]">✓ {logged} pts logged</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => { setAwarding(open ? null : p.id); setPts(String(suggested)) }}
+                            aria-expanded={open}
+                            className="min-h-[32px] rounded-md border border-control px-2.5 text-[13px] font-semibold text-text-primary hover:border-text-tertiary"
+                          >
+                            Award points
+                          </button>
+                        )}
+                      </>
                     ) : p.status === 'draft' ? (
                       <Link href={`/dashboard/posts/${p.id}/edit`} className="text-[13px] font-semibold text-signal">Review draft →</Link>
                     ) : null}
