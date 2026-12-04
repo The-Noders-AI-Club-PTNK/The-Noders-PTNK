@@ -28,6 +28,24 @@ export const freeUsername = (name: string, taken: Set<string>) => {
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
+export const DUPLICATE_EMAIL_ERROR =
+  'This email address is already registered. Please sign in or use another email.'
+
+/**
+ * Returns true when Supabase Auth reports that an account already exists for the email.
+ */
+export function isDuplicateEmailAuthError(
+  error: { code?: string; status?: number; message?: string } | null | undefined
+): boolean {
+  if (!error) return false
+  const msg = (error.message || '').toLowerCase()
+  return (
+    error.code === 'email_exists' ||
+    error.code === 'user_already_exists' ||
+    /already\s+(been\s+)?(registered|exists)/.test(msg)
+  )
+}
+
 export const welcomeMessage = (name: string, email: string, password: string) => {
   const first = name.trim().split(/\s+/).pop() || 'there'
   return `Hi ${first}, welcome to The Noders!\nSign in at ${SITE_CONFIG.url.replace(/^https?:\/\//, '')}/login\nEmail: ${email}\nPassword: ${password}\nYour dashboard walks you through setting up your profile.`

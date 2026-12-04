@@ -269,23 +269,25 @@ function AddMemberPanel({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [error, setError] = useState('')
 
   const username = freeUsername(name, new Set(data.members.map((m) => m.username)))
   const emailOk = isEmail(email)
   const message = welcomeMessage(name, email, password)
 
   const create = async () => {
+    setError('')
     if (!name.trim() || !emailOk || !username) return
     setBusy(true)
     try {
       const res = await api('/api/admin/create-user', {
         method: 'POST',
-        body: { email: email.trim(), password, profileData: { full_name: name.trim(), username, role: term ? 'member' : role } },
+        body: { email: email.trim().toLowerCase(), password, profileData: { full_name: name.trim(), username, role: term ? 'member' : role } },
       })
       // Their term membership is what puts them on the Members page
       if (term && res.user?.id) {
-        const { error } = await (createClient() as any).from('positions').insert({ term_id: term.id, kind: 'member', profile_id: res.user.id, sort: 9 })
-        if (error) showToast('error', `Account made, but couldn’t add them to ${term.name}: ${error.message}`)
+        const { error: posError } = await (createClient() as any).from('positions').insert({ term_id: term.id, kind: 'member', profile_id: res.user.id, sort: 9 })
+        if (posError) showToast('error', `Account made, but couldn’t add them to ${term.name}: ${posError.message}`)
       }
       try {
         await navigator.clipboard.writeText(message)
@@ -295,7 +297,9 @@ function AddMemberPanel({ onClose }: { onClose: () => void }) {
       refresh()
       showToast('success', `${name.trim()} added`)
     } catch (e: any) {
-      showToast('error', e.message)
+      const msg = e?.message || 'Unable to create member account. Please try again.'
+      setError(msg)
+      showToast('error', msg)
     } finally {
       setBusy(false)
     }
@@ -311,13 +315,28 @@ function AddMemberPanel({ onClose }: { onClose: () => void }) {
         </div>
         {!done && (
           <>
+            {error && (
+              <div role="alert" className="rounded-lg border border-[#6B2A2A] bg-[#2A1714] px-3.5 py-3 text-sm text-[#FFC9B8]">
+                {error}
+              </div>
+            )}
             <div>
               <label htmlFor="nm" className={labelClass}>Full name</label>
               <input id="nm" autoFocus value={name} onChange={(e) => setName(e.target.value)} className={cn(fieldClass, 'min-h-[44px] bg-ink')} />
             </div>
             <div>
               <label htmlFor="em" className={labelClass}>Email</label>
-              <input id="em" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cn(fieldClass, 'min-h-[44px] bg-ink')} />
+              <input
+                id="em"
+                type="email"
+                value={email}
+                aria-invalid={Boolean(error) || (Boolean(email.trim()) && !emailOk)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (error) setError('')
+                }}
+                className={cn(fieldClass, 'min-h-[44px] bg-ink', error && 'border-[#FF9C85]')}
+              />
             </div>
             {term ? (
               <p className="rounded-lg bg-ink px-4 py-3 text-sm text-text-secondary">

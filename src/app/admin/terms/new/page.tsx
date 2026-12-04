@@ -53,6 +53,7 @@ export default function NewTermPage() {
   const [leaving, setLeaving] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [newcomers, setNewcomers] = useState<Newcomer[]>([])
+  const [newcomerError, setNewcomerError] = useState('')
   const [welcome, setWelcome] = useState<Newcomer[] | null>(null)
   const [copied, setCopied] = useState(false)
   // Accounts already made by an earlier attempt, so a retry doesn't make them twice
@@ -111,6 +112,7 @@ export default function NewTermPage() {
     })
     if (!ok) return
     setBusy(true)
+    setNewcomerError('')
     const db: any = createClient()
     let termId: string | null = null
     try {
@@ -123,11 +125,13 @@ export default function NewTermPage() {
         try {
           const res = await api('/api/admin/create-user', {
             method: 'POST',
-            body: { email: n.email.trim(), password: n.password, profileData: { full_name: n.name.trim(), username, role: 'member' } },
+            body: { email: n.email.trim().toLowerCase(), password: n.password, profileData: { full_name: n.name.trim(), username, role: 'member' } },
           })
           madeRef.current[n.key] = res.user.id
         } catch (e: any) {
-          throw new Error(`${n.name.trim()}: ${e.message || e}`)
+          const msg = `${n.name.trim()}: ${e.message || e}`
+          setNewcomerError(msg)
+          throw new Error(msg)
         }
       }
       const resolve = (v: string) => (v.startsWith('new:') ? madeRef.current[v.slice(4)] : v)
@@ -270,7 +274,18 @@ export default function NewTermPage() {
                     <li key={n.key} className="grid grid-cols-[minmax(0,1fr)_32px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_32px]">
                       <input value={n.name} onChange={(e) => setNewcomers(newcomers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Full name" aria-label="Full name" className={cn(fieldClass, 'min-h-[40px] bg-ink text-sm')} />
                       <button type="button" onClick={() => removeNewcomer(n.key)} aria-label={`Remove ${n.name || 'this person'}`} className="h-8 w-8 text-lg text-text-tertiary hover:text-[#FF9C85] sm:order-last">×</button>
-                      <input type="email" value={n.email} onChange={(e) => setNewcomers(newcomers.map((x, j) => (j === i ? { ...x, email: e.target.value } : x)))} placeholder="Email" aria-label="Email" aria-invalid={badEmail} className={cn(fieldClass, 'min-h-[40px] bg-ink text-sm', badEmail && 'border-[#FF9C85]')} />
+                      <input
+                        type="email"
+                        value={n.email}
+                        onChange={(e) => {
+                          setNewcomers(newcomers.map((x, j) => (j === i ? { ...x, email: e.target.value } : x)))
+                          if (newcomerError) setNewcomerError('')
+                        }}
+                        placeholder="Email"
+                        aria-label="Email"
+                        aria-invalid={badEmail}
+                        className={cn(fieldClass, 'min-h-[40px] bg-ink text-sm', badEmail && 'border-[#FF9C85]')}
+                      />
                     </li>
                   )
                 })}
@@ -280,6 +295,11 @@ export default function NewTermPage() {
               + Add a new person
             </button>
             {newcomerIssue && <p className="mt-2.5 text-sm text-[#FF9C85]">{newcomerIssue}</p>}
+            {newcomerError && (
+              <div role="alert" className="mt-3 rounded-lg border border-[#6B2A2A] bg-[#2A1714] px-3.5 py-3 text-sm text-[#FFC9B8]">
+                {newcomerError}
+              </div>
+            )}
           </section>
 
           <section className={card}>
