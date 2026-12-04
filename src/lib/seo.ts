@@ -1,5 +1,5 @@
 import { Metadata } from 'next'
-import { SITE_CONFIG } from './constants'
+import { CONTACT_INFO, PRODUCTION_DOMAINS, SITE_CONFIG } from './constants'
 
 interface SEOProps {
   title?: string
@@ -121,11 +121,12 @@ export function generateOrganizationSchema() {
     logo: `${SITE_CONFIG.url}/logo.png`,
     description: SITE_CONFIG.description,
     sameAs: [
-      // Add social media links here when available
+      CONTACT_INFO.facebook,
+      PRODUCTION_DOMAINS.competitionPlatform,
     ],
     contactPoint: {
       '@type': 'ContactPoint',
-      email: 'phuckhangtdn@gmail.com',
+      email: CONTACT_INFO.email,
       contactType: 'General Inquiry',
     },
   }

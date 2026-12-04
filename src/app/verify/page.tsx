@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Container } from '@/components/editorial'
 import { VerifyForm } from '@/components/verify/VerifyForm'
-import { SOCIAL_LINKS, SITE_CONFIG } from '@/lib/constants'
+import { PRODUCTION_DOMAINS, SOCIAL_LINKS, SITE_CONFIG } from '@/lib/constants'
 import { formatMonth } from '@/lib/dashboard'
 import { getCertificateStats } from '@/lib/verify'
 
@@ -42,7 +42,7 @@ export default async function VerifyPage() {
           <h2 className="mb-3.5 text-[clamp(26px,2.6vw,34px)] font-bold leading-tight tracking-[-0.02em]">Where to find the code</h2>
           <p className="mb-4 text-[17px] text-text-secondary">
             Every certificate carries a line in its top-left corner:{' '}
-            <span className="font-mono text-text-primary">Verify at: thenodersptnk.com/verify/C0003</span>. The code is the part after{' '}
+            <span className="font-mono text-text-primary">Verify at: {PRODUCTION_DOMAINS.mainSiteHost}/verify/C0003</span>. The code is the part after{' '}
             <span className="font-mono text-text-primary">/verify/</span> — a letter C followed by four digits.
           </p>
           <p className="text-[17px] text-text-secondary">Scanning or opening that link takes you straight to the result.</p>

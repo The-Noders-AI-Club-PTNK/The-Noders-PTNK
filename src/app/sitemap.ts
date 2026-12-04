@@ -6,7 +6,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createClient()
 
   // Use production URL for sitemap
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thenodersptnk.com'
+  const baseUrl = SITE_CONFIG.url
 
   // Static pages
   const staticPages = [
@@ -85,9 +85,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .eq('status', 'published')
     .order('published_at', { ascending: false })
 
-  const postPages = (posts || []).map((post) => ({
+  type SitemapPost = { slug: string; updated_at: string | null; published_at: string | null }
+  type SitemapRecord = { id: string; updated_at: string | null }
+
+  const postPages = ((posts as SitemapPost[] | null) || []).map((post) => ({
     url: `${baseUrl}/posts/${post.slug}`,
-    lastModified: new Date(post.updated_at || post.published_at),
+    lastModified: new Date(post.updated_at || post.published_at || Date.now()),
     changeFrequency: 'weekly' as const,
     priority: 0.7,
   }))
@@ -98,9 +101,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .select('id, updated_at')
     .order('created_at', { ascending: false })
 
-  const projectPages = (projects || []).map((project) => ({
+  const projectPages = ((projects as SitemapRecord[] | null) || []).map((project) => ({
     url: `${baseUrl}/products/${project.id}`,
-    lastModified: new Date(project.updated_at),
+    lastModified: new Date(project.updated_at || Date.now()),
     changeFrequency: 'weekly' as const,
     priority: 0.8,
   }))
@@ -111,9 +114,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .select('id, updated_at')
     .order('created_at', { ascending: false })
 
-  const memberPages = (members || []).map((member) => ({
+  const memberPages = ((members as SitemapRecord[] | null) || []).map((member) => ({
     url: `${baseUrl}/members/${member.id}`,
-    lastModified: new Date(member.updated_at),
+    lastModified: new Date(member.updated_at || Date.now()),
     changeFrequency: 'monthly' as const,
     priority: 0.6,
   }))

@@ -1,9 +1,22 @@
+export const PRODUCTION_DOMAINS = {
+  mainSite: 'https://www.thenodersptnk.com/',
+  mainSiteHost: 'thenodersptnk.com',
+  competitionPlatform: 'https://the-noders-competition-platform.vercel.app/',
+  competitionPlatformHost: 'the-noders-competition-platform.vercel.app',
+} as const
+
+export const CONTACT_INFO = {
+  email: 'thenodersptnk@gmail.com',
+  facebook: 'https://www.facebook.com/thenoders.aiclubptnk',
+  facebookLabel: 'facebook.com/thenoders.aiclubptnk',
+} as const
+
 export const SITE_CONFIG = {
   name: 'The Noders Community',
   shortName: 'The Noders',
   description: 'A student-led tech community at High School for the Gifted VNUHCM (PTNK). We build AI products, run AI contests and teach short courses for students.',
   tagline: 'Connecting Minds, Creating Intelligence',
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thenodersptnk.com',
+  url: process.env.NEXT_PUBLIC_SITE_URL || PRODUCTION_DOMAINS.mainSite.replace(/\/$/, ''),
   keywords: [
     'The Noders',
     'PTNK',
@@ -30,12 +43,13 @@ export const SITE_CONFIG = {
 
 // Primary nav — flat, in the order a first-time visitor reads the site:
 // what we've built, what we write, then programs, then people.
-export const NAVIGATION_ITEMS: { name: string; href: string; children?: { name: string; href: string }[] }[] = [
+export const NAVIGATION_ITEMS: { name: string; shortName?: string; href: string; external?: boolean; children?: { name: string; href: string }[] }[] = [
   { name: 'Products', href: '/products' },
   { name: 'Posts', href: '/posts' },
   { name: 'Contests', href: '/contest' },
   { name: 'Education', href: '/education' },
   { name: 'Members', href: '/members' },
+  { name: 'Competition Platform', shortName: 'Platform', href: PRODUCTION_DOMAINS.competitionPlatform, external: true },
 ]
 
 // Utility links shown at the right of the header (desktop) and in a "More"
@@ -45,10 +59,7 @@ export const SECONDARY_NAV_ITEMS = [
   { name: 'Contact', href: '/contact' },
 ]
 
-export const SOCIAL_LINKS = {
-  email: 'phuckhangtdn@gmail.com',
-  facebook: 'https://www.facebook.com/thenodersptnk',
-}
+export const SOCIAL_LINKS = CONTACT_INFO
 
 export const USER_ROLES = {
   ADMIN: 'admin',

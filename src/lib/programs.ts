@@ -7,9 +7,11 @@
  * (the-noders-competition-platform); standings from the final leaderboards.
  */
 
+import { PRODUCTION_DOMAINS } from './constants'
+
 const STORAGE = 'https://qaiziusbqefdgnebbocm.supabase.co/storage/v1/object/public/images/e72a4551-46a2-40c3-a9b9-ac91540e5003'
 
-export const CONTEST_PLATFORM_URL = 'https://the-noders-competition-platform.vercel.app/'
+export const CONTEST_PLATFORM_URL = PRODUCTION_DOMAINS.competitionPlatform
 
 export interface StandingRow {
   name: string

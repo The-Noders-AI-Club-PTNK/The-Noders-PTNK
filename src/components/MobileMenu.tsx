@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 interface MobileMenuProps {
   isOpen: boolean
   onClose: () => void
-  navItems?: { name: string; href: string }[]
+  navItems?: { name: string; shortName?: string; href: string; external?: boolean }[]
   user: { email?: string } | null
   profile?: { full_name?: string | null; username?: string | null; avatar_url?: string | null; bio?: string | null; role?: string | null } | null
   isAdmin?: boolean
@@ -48,7 +48,7 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, user, profile,
 
   if (!visible) return null
 
-  const active = (href: string) => pathname === href || pathname.startsWith(href + '/')
+  const active = (href: string, external?: boolean) => !external && (pathname === href || pathname.startsWith(href + '/'))
   const name = profile?.full_name || profile?.username || user?.email?.split('@')[0] || ''
   const initials = name.split(' ').filter(Boolean).map((w) => w[0]).slice(-2).join('').toUpperCase() || '?'
 
@@ -71,10 +71,12 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, user, profile,
               <Link
                 href={item.href}
                 onClick={onClose}
-                aria-current={active(item.href) ? 'page' : undefined}
-                className={cn('flex min-h-[58px] items-center text-[22px] font-semibold tracking-[-0.01em]', active(item.href) ? 'text-white' : 'text-text-secondary')}
+                {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                aria-current={active(item.href, item.external) ? 'page' : undefined}
+                className={cn('flex min-h-[58px] items-center text-[22px] font-semibold tracking-[-0.01em]', active(item.href, item.external) ? 'text-white' : 'text-text-secondary')}
               >
                 {item.name}
+                {item.external && ' ↗'}
               </Link>
             </li>
           ))}

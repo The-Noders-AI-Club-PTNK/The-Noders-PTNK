@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { SOCIAL_LINKS } from '@/lib/constants'
-import { CONTESTS, COURSES, CONTEST_PLATFORM_URL } from '@/lib/programs'
+import { CONTACT_INFO, PRODUCTION_DOMAINS } from '@/lib/constants'
+import { CONTESTS, COURSES } from '@/lib/programs'
 import { Container } from './editorial'
 
 type FooterLink = { href: string; label: string; external?: boolean }
@@ -27,7 +27,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
     title: 'Resources',
     links: [
       { href: '/verify', label: 'Verify certificate' },
-      { href: CONTEST_PLATFORM_URL, label: 'Competition platform ↗', external: true },
+      { href: PRODUCTION_DOMAINS.competitionPlatform, label: 'Competition platform ↗', external: true },
       { href: '/contact', label: 'Contact' },
     ],
   },
@@ -44,16 +44,16 @@ export function Footer() {
             <p className="max-w-[340px] text-[15px] text-on-navy">
               A student-led tech community at High School for the Gifted VNUHCM (PTNK).
             </p>
-            <a href={`mailto:${SOCIAL_LINKS.email}`} className="text-[15px] font-semibold text-on-navy hover:text-white transition-colors">
-              {SOCIAL_LINKS.email}
+            <a href={`mailto:${CONTACT_INFO.email}`} className="text-[15px] font-semibold text-on-navy hover:text-white transition-colors">
+              {CONTACT_INFO.email}
             </a>
             <a
-              href={SOCIAL_LINKS.facebook}
+              href={CONTACT_INFO.facebook}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[15px] font-semibold text-on-navy hover:text-white transition-colors"
             >
-              facebook.com/thenodersptnk ↗
+              {CONTACT_INFO.facebookLabel} ↗
             </a>
           </div>
 

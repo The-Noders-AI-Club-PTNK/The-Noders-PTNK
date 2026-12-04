@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { PageHero } from '@/components/PageHero'
 import { Container } from '@/components/editorial'
-import { SITE_CONFIG, SOCIAL_LINKS } from '@/lib/constants'
+import { CONTACT_INFO, SITE_CONFIG } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 const TOPICS = [
@@ -30,11 +30,11 @@ export default function ContactPage() {
           <dl className="flex flex-col gap-3.5 text-[15px] text-white">
             <div>
               <dt className="text-[13px] text-on-navy">Email</dt>
-              <dd><a href={`mailto:${SOCIAL_LINKS.email}`} className="font-semibold hover:text-on-navy">{SOCIAL_LINKS.email}</a></dd>
+              <dd><a href={`mailto:${CONTACT_INFO.email}`} className="font-semibold hover:text-on-navy">{CONTACT_INFO.email}</a></dd>
             </div>
             <div>
               <dt className="text-[13px] text-on-navy">Facebook</dt>
-              <dd><a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-on-navy">facebook.com/thenodersptnk ↗</a></dd>
+              <dd><a href={CONTACT_INFO.facebook} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-on-navy">{CONTACT_INFO.facebookLabel} ↗</a></dd>
             </div>
           </dl>
         }

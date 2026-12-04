@@ -33,8 +33,8 @@ export function Header() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const isActive = (href: string) => {
-    if (href === '/' || href === '#') return false
+  const isActive = (href: string, external?: boolean) => {
+    if (external || href === '/' || href === '#') return false
     return pathname === href || pathname.startsWith(`${href}/`)
   }
 
@@ -53,26 +53,35 @@ export function Header() {
     <>
       {/* Sticky glass bar — deliberately separate from the navy page intro below it. */}
       <header className="sticky top-0 z-40 w-full border-b border-white/[0.08] bg-ink/[0.72] backdrop-blur-[14px] backdrop-saturate-150">
-        <div className={cn(CONTAINER_CLASS, 'flex min-h-[68px] items-center gap-11')}>
+        <div className={cn(CONTAINER_CLASS, 'flex min-h-[68px] items-center gap-6 xl:gap-11')}>
           <Link href="/" className="font-brand text-[23px] leading-none text-text-primary whitespace-nowrap">
             The Noders
           </Link>
 
           {/* Desktop navigation */}
-          <nav className="hidden lg:flex flex-1 items-center gap-7" aria-label="Main navigation">
+          <nav className="hidden lg:flex flex-1 items-center gap-5 xl:gap-7" aria-label="Main navigation">
             {NAVIGATION_ITEMS.map((item) => {
-              const active = isActive(item.href)
+              const active = isActive(item.href, item.external)
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  {...(item.external ? { target: '_blank', rel: 'noopener noreferrer', title: item.name } : {})}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'text-[15px] font-medium transition-colors duration-200 underline-offset-[10px] decoration-2 decoration-link',
+                    'whitespace-nowrap text-[15px] font-medium transition-colors duration-200 underline-offset-[10px] decoration-2 decoration-link',
                     active ? 'text-white underline' : 'text-text-secondary hover:text-text-primary'
                   )}
                 >
-                  {item.name}
+                  {item.shortName ? (
+                    <>
+                      <span className="xl:hidden">{item.shortName}</span>
+                      <span className="hidden xl:inline">{item.name}</span>
+                    </>
+                  ) : (
+                    item.name
+                  )}
+                  {item.external && ' ↗'}
                 </Link>
               )
             })}

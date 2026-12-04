@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Container } from '@/components/editorial'
 import { formatDay } from '@/lib/dashboard'
+import { PRODUCTION_DOMAINS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 /** Change this when the wording of either policy changes. */
@@ -46,7 +47,7 @@ export function LegalPage({ active, title, sections }: { active: '/privacy' | '/
         </nav>
         <article className="min-w-0 max-w-[720px] flex-[1_1_640px] text-[17px] leading-[1.75] text-[#D5D9E0] [&_li]:mb-1.5 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-[22px] [&_p]:mb-3.5">
           <h1 className="mb-1.5 text-[clamp(30px,3.2vw,40px)] font-bold leading-[1.1] tracking-[-0.025em] text-text-primary">{title}</h1>
-          <p className="!mb-10 text-[15px] text-text-tertiary">Last updated {formatDay(LEGAL_UPDATED)} · applies to thenodersptnk.com</p>
+          <p className="!mb-10 text-[15px] text-text-tertiary">Last updated {formatDay(LEGAL_UPDATED)} · applies to {PRODUCTION_DOMAINS.mainSiteHost}</p>
           {sections.map((s, i) => (
             <section key={s.id} id={s.id} className="scroll-mt-24 pb-6">
               <h2 className="mb-2.5 text-[22px] font-bold tracking-[-0.01em] text-text-primary">
