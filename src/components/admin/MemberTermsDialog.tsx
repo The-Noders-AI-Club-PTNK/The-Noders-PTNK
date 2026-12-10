@@ -35,7 +35,7 @@ export function MemberTermsDialog({ member, onClose }: { member: AdminMember; on
     const current = mine(t)
     const [kind, dept] = value.startsWith('head:') ? ['head', value.slice(5)] : [value, null]
     const wasLeading = current.some((p) => LEADING.includes(p.kind))
-    const willLead = !!value && value !== 'member'
+    const willLead = !!value && value !== 'member' && value !== 'mentor'
 
     // Only one President per term: the old one stays in the term as a Member
     const otherPresident = kind === 'president' ? terms.positions.find((p) => p.term_id === t.id && p.kind === 'president' && p.profile_id !== member.id) : undefined
@@ -131,6 +131,7 @@ export function MemberTermsDialog({ member, onClose }: { member: AdminMember; on
                 >
                   <option value="">Not in this term</option>
                   <option value="member">Member</option>
+                  <option value="mentor">Mentor</option>
                   {departmentsOf(terms, t.id).map((d) => (
                     <option key={d.id} value={`head:${d.id}`}>Head of {d.name}</option>
                   ))}

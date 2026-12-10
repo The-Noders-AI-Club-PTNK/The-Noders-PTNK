@@ -68,6 +68,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
   const inTerm = term ? terms.positions.filter((p) => p.term_id === term.id) : []
   const founders = terms.positions.filter((p) => p.kind === 'founder')
   const advisors = inTerm.filter((p) => p.kind === 'advisor')
+  const mentors = inTerm.filter((p) => p.kind === 'mentor' && p.profile_id)
   const leaders = inTerm.filter((p) => LEADING.includes(p.kind)).sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || positionLabel(a, terms).localeCompare(positionLabel(b, terms)))
 
   // Directory: everyone in the selected term except advisors (before 028: everyone)
@@ -195,6 +196,30 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                     <Face src={x.avatar} name={x.name} className="h-14 w-14 rounded-full" />
                     <span className="min-w-0">
                       <span className="block text-[13px] font-semibold text-link">{positionLabel(p, terms)}</span>
+                      <span className="block truncate text-[17px] font-bold leading-snug text-text-primary transition-colors group-hover:text-link">{x.name}</span>
+                      <span className="block truncate text-sm text-text-tertiary">{(x.member && activitySummary(x.member)) || 'No public work yet'}</span>
+                    </span>
+                  </Link>
+                )
+              })}
+            </div>
+          </Container>
+        </section>
+      )}
+
+      {mentors.length > 0 && term && (
+        <section className="pt-14">
+          <Container>
+            <SectionTitle className="mb-2">{term.name} mentors</SectionTitle>
+            <p className="mb-7 text-text-secondary">They guide our courses and contests this term.</p>
+            <div data-stagger className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {mentors.map((p) => {
+                const x = person(p)
+                return (
+                  <Link key={p.id} href={x.href || '#'} className="lift group grid grid-cols-[56px_1fr] items-center gap-4 rounded-xl bg-paper px-5 py-[18px] transition-colors hover:bg-[#1A1E26]">
+                    <Face src={x.avatar} name={x.name} className="h-14 w-14 rounded-full" />
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-semibold text-[#6FD39F]">Mentor</span>
                       <span className="block truncate text-[17px] font-bold leading-snug text-text-primary transition-colors group-hover:text-link">{x.name}</span>
                       <span className="block truncate text-sm text-text-tertiary">{(x.member && activitySummary(x.member)) || 'No public work yet'}</span>
                     </span>

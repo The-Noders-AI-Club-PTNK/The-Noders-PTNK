@@ -1,10 +1,10 @@
 /**
  * Terms, departments and positions (migration 028).
  * Every role shown on the site — Founder, Advisor, President, Head of AI,
- * Member, Alumni, Generation N — is derived from these rows, never from bios.
+ * Mentor, Member, Alumni, Generation N — is derived from these rows, never from bios.
  */
 
-export type PositionKind = 'founder' | 'advisor' | 'president' | 'vice_president' | 'head' | 'member'
+export type PositionKind = 'founder' | 'advisor' | 'president' | 'vice_president' | 'head' | 'mentor' | 'member'
 
 export interface Term {
   id: string
@@ -55,7 +55,7 @@ export async function fetchTermsData(db: any): Promise<TermsData> {
 }
 
 /** Leadership order on the page. */
-export const KIND_RANK: Record<PositionKind, number> = { founder: 0, advisor: 1, president: 2, vice_president: 3, head: 4, member: 9 }
+export const KIND_RANK: Record<PositionKind, number> = { founder: 0, advisor: 1, president: 2, vice_president: 3, head: 4, mentor: 5, member: 9 }
 export const LEADING: PositionKind[] = ['president', 'vice_president', 'head']
 
 export const currentTerm = (d: TermsData) => d.terms.find((t) => t.is_current) || null
@@ -76,6 +76,8 @@ export function positionLabel(p: Pick<Position, 'kind' | 'department_id'>, d: Te
       const dept = d.departments.find((x) => x.id === p.department_id)
       return dept ? `Head of ${dept.name}` : 'Head'
     }
+    case 'mentor':
+      return 'Mentor'
     default:
       return 'Member'
   }

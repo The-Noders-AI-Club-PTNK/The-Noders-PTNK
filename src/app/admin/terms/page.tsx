@@ -259,9 +259,9 @@ function Positions({ term, run }: { term: Term; run: Run }) {
   const { confirm } = useConfirm()
   const tp = data.terms.positions.filter((p) => p.term_id === term.id)
   const depts = departmentsOf(data.terms, term.id)
-  const leaders = tp.filter((p) => p.kind !== 'member' && p.kind !== 'advisor').sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || positionLabel(a, data.terms).localeCompare(positionLabel(b, data.terms)))
+  const leaders = tp.filter((p) => p.kind !== 'member' && p.kind !== 'mentor' && p.kind !== 'advisor').sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || positionLabel(a, data.terms).localeCompare(positionLabel(b, data.terms)))
   const advisors = tp.filter((p) => p.kind === 'advisor')
-  const members = tp.filter((p) => p.kind === 'member')
+  const members = tp.filter((p) => p.kind === 'member' || p.kind === 'mentor')
   const memberName = (id: string | null) => data.members.find((m) => m.id === id)?.full_name || 'Unknown'
   const sorted = useMemo(() => [...data.members].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')), [data.members])
 
@@ -340,6 +340,7 @@ function Positions({ term, run }: { term: Term; run: Run }) {
             {members.map((p) => (
               <li key={p.id} className="inline-flex items-center gap-1 rounded-full border border-control py-1 pl-3 pr-1 text-[13px]">
                 {memberName(p.profile_id)}
+                {p.kind === 'mentor' && <span className="text-text-tertiary">· Mentor</span>}
                 <button type="button" onClick={() => run(() => db().from('positions').delete().eq('id', p.id), 'Removed from the term')} aria-label={`Remove ${memberName(p.profile_id)}`} className="h-6 w-6 rounded-full text-text-tertiary hover:text-[#FF9C85]">×</button>
               </li>
             ))}
