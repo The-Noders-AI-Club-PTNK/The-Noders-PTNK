@@ -390,10 +390,29 @@ export interface Course {
   coverAlt: string
   slidesUrl?: string
   announcementSlug?: string
+  /** External course page URL when hosted outside this site's /education routes. */
+  externalUrl?: string
   sessions: CourseSession[]
 }
 
 export const COURSES: Course[] = [
+  {
+    slug: 'road-to-voai-2026-2027',
+    title: 'Road to VOAI 2026-2027',
+    shortTitle: 'Road to VOAI 2026-2027',
+    kind: 'Course',
+    status: 'upcoming',
+    description:
+      'Road to VOAI is a course organised by The Noders AI Club PTNK, designed to equip students with the knowledge, skills, and mindset needed to take on the Vietnam Olympic AI and other prestigious AI competitions.',
+    audience: 'Students who want to learn AI or are passionate about AI.',
+    format: '14 sessions | 180 min/session',
+    when: '12 Dec 2026 – 20 Mar 2027',
+    ran: '12 Dec 2026 – 20 Mar 2027',
+    coverImage: 'https://qaiziusbqefdgnebbocm.supabase.co/storage/v1/object/public/images/e1a44eb9-60b6-4799-8783-1d12fc25160a/1796221702356-p2uf17pvj5q.webp',
+    coverAlt: 'Road to VOAI 2026-2027 opening announcement: 14 free online sessions starting Saturday, 12 December 2026 at 19:00–22:00',
+    externalUrl: `${CONTEST_PLATFORM_URL}education/road-to-voai-2026-2027`,
+    sessions: [],
+  },
   {
     slug: 'ds-and-ai-01',
     title: 'Introduction to Data Science and Artificial Intelligence',
@@ -498,7 +517,13 @@ export function getCourse(slug: string) {
 }
 
 /** Fill in when the next course is announced; null shows "No course enrolling". */
-export const NEXT_COURSE: { name: string; when: string; href: string; open: boolean } | null = null
+export const NEXT_COURSE: { name: string; when: string; href: string; open: boolean; external?: boolean } | null = {
+  name: 'Road to VOAI 2026-2027',
+  when: '12 Dec 2026 – 20 Mar 2027',
+  href: `${CONTEST_PLATFORM_URL}education/road-to-voai-2026-2027`,
+  open: false,
+  external: true,
+}
 
 /** Totals derived from the data above (used by the homepage facts row). */
 export const PROGRAM_TOTALS = {

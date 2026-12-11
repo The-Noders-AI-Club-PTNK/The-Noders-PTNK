@@ -491,12 +491,20 @@ export default function PostDetailPage() {
             </Link>
           )}
           {course && (
-            <Link href={`/education/${course.slug}`} className="group block rounded-xl bg-paper p-[18px]">
-              <span className="mb-1.5 block text-[13px] text-text-tertiary">This post is about</span>
-              <span className="mb-2 block font-bold leading-snug text-text-primary group-hover:text-link transition-colors">{course.shortTitle}</span>
-              <span className="block text-[13px] text-text-secondary">{course.sessions.length} sessions · all materials open</span>
-              <span className="mt-3 block text-sm font-semibold text-link">Go to the course →</span>
-            </Link>
+            course.externalUrl ? (
+              <a href={course.externalUrl} target="_blank" rel="noopener noreferrer" className="group block rounded-xl bg-paper p-[18px]">
+                <span className="mb-1.5 block text-[13px] text-text-tertiary">This post is about</span>
+                <span className="mb-2 block font-bold leading-snug text-text-primary group-hover:text-link transition-colors">{course.shortTitle}</span>
+                <span className="mt-3 block text-sm font-semibold text-link">Go to the course ↗</span>
+              </a>
+            ) : (
+              <Link href={`/education/${course.slug}`} className="group block rounded-xl bg-paper p-[18px]">
+                <span className="mb-1.5 block text-[13px] text-text-tertiary">This post is about</span>
+                <span className="mb-2 block font-bold leading-snug text-text-primary group-hover:text-link transition-colors">{course.shortTitle}</span>
+                <span className="block text-[13px] text-text-secondary">{course.sessions.length} sessions · all materials open</span>
+                <span className="mt-3 block text-sm font-semibold text-link">Go to the course →</span>
+              </Link>
+            )
           )}
         </aside>
       </Container>

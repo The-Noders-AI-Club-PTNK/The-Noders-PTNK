@@ -364,7 +364,7 @@ function NewcomerOverview({ profile }: { profile: Profile }) {
     { title: 'Link your GitHub or LinkedIn', why: 'So people who see your work can find more of it.', done: !!(links.github || links.linkedin), action: 'Add' },
   ]
   const n = steps.filter((s) => s.done).length
-  const course = COURSES[0]
+  const course = COURSES.find((c) => c.sessions.length > 0 && !c.externalUrl)
   const contests = CONTESTS.filter((c) => c.status === 'ended')
 
   return (

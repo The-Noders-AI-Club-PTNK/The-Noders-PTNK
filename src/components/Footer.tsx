@@ -20,7 +20,11 @@ const columns: { title: string; links: FooterLink[] }[] = [
     title: 'Programs',
     links: [
       ...CONTESTS.map((c) => ({ href: `/contest/${c.slug}`, label: c.shortName })),
-      ...COURSES.map((c) => ({ href: `/education/${c.slug}`, label: 'Intro to Data Science & AI' })),
+      ...COURSES.map((c) =>
+        c.externalUrl
+          ? { href: c.externalUrl, label: c.shortTitle, external: true }
+          : { href: `/education/${c.slug}`, label: c.shortTitle }
+      ),
     ],
   },
   {
