@@ -45,7 +45,10 @@ export const metadata: Metadata = {
   authors: [{ name: SITE_CONFIG.name }],
   creator: SITE_CONFIG.name,
   verification: {
-    google: 'C_XZICiFp6a496BsWT2-tAY_NEVaBNCnY4drwerjuaU',
+    google: [
+      'C_XZICiFp6a496BsWT2-tAY_NEVaBNCnY4drwerjuaU',
+      'U4mf5zI3XL23XSN10kTbk00lqooYO-IJ-8GEiz6bCv8',
+    ],
   },
   icons: {
     icon: [
