@@ -2,12 +2,20 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/create-frame-avatar",
-      "destination": "https://demo-repository-gamma-bay.vercel.app/"
+      "source": "/node-frame",
+      "destination": "https://node-frame.vercel.app/"
     },
     {
-      "source": "/create-frame-avatar/:path*",
-      "destination": "https://demo-repository-gamma-bay.vercel.app/:path*"
+      "source": "/node-frame/:path*",
+      "destination": "https://node-frame.vercel.app/:path*"
+    },
+    {
+      "source": "/platform",
+      "destination": "https://the-noders-competition-platform.vercel.app/"
+    },
+    {
+      "source": "/platform/:path*",
+      "destination": "https://the-noders-competition-platform.vercel.app/:path*"
     }
   ]
 }
