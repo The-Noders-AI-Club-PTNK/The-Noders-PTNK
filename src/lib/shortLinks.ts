@@ -24,6 +24,8 @@ export const RESERVED_SLUGS = new Set([
   'posts', 'privacy', 'products', 'terms', 'verify', 'robots', 'sitemap',
   // public/
   'hero', 'images',
+  // vercel.json external rewrites
+  'node-frame', 'platform',
   // Next.js and likely future pages
   '_next', 'about', 'auth', 'blog', 'events', 'go', 'links', 'logout', 'news',
   'profile', 'register', 'search', 'settings', 'signup', 'static',

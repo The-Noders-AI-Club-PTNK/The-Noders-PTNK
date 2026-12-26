@@ -1,22 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase'
+import { createClient } from '@/lib/supabase'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
-
+// Public member directory API: uses anon client (RLS-scoped), never exposes
+// auth emails or service-role listUsers() data, and caches on Vercel CDN.
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createAdminClient()
+    const supabase = createClient()
 
     // Get query parameters
     const searchParams = request.nextUrl.searchParams
     const role = searchParams.get('role')
     const search = searchParams.get('search')
 
-    // Fetch profiles
+    // Fetch public profile fields only
     let query = supabase
       .from('profiles')
-      .select('*')
+      .select('id, username, full_name, avatar_url, bio, role, social_links, contest_count, created_at, updated_at')
       .limit(100)
 
     if (role && role !== 'all') {
@@ -36,16 +35,25 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const memberIds = profiles.map(p => p.id)
+    const memberIds = profiles.map((p: any) => p.id)
 
-    // These five reads only depend on `memberIds`, not on each other — run them
-    // concurrently instead of five sequential round-trips.
+    if (memberIds.length === 0) {
+      return NextResponse.json(
+        { success: true, members: [] },
+        {
+          headers: {
+            'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60',
+          },
+        }
+      )
+    }
+
+    // These reads only depend on `memberIds`, not on each other — run concurrently.
     const [
       { data: contributions },
       { data: posts },
       { data: certs },
       { data: taskPointRows },
-      { data: usersData },
     ] = await Promise.all([
       supabase
         .from('project_contributors')
@@ -64,44 +72,35 @@ export async function GET(request: NextRequest) {
         .from('task_log_members')
         .select('member_id, points')
         .in('member_id', memberIds),
-      supabase.auth.admin.listUsers(),
     ])
 
     const contributionCounts: Record<string, number> = {}
-    contributions?.forEach(contrib => {
+    contributions?.forEach((contrib: any) => {
       contributionCounts[contrib.user_id] = (contributionCounts[contrib.user_id] || 0) + 1
     })
 
     const postCounts: Record<string, number> = {}
     const postViewCounts: Record<string, number> = {}
-    posts?.forEach(post => {
+    posts?.forEach((post: any) => {
       postCounts[post.author_id] = (postCounts[post.author_id] || 0) + 1
       postViewCounts[post.author_id] = (postViewCounts[post.author_id] || 0) + (post.view_count || 0)
     })
 
     const certCounts: Record<string, number> = {}
-    certs?.forEach(cert => {
+    certs?.forEach((cert: any) => {
       certCounts[cert.user_id] = (certCounts[cert.user_id] || 0) + 1
     })
 
     const totalPointsMap: Record<string, number> = {}
     const taskCountMap: Record<string, number> = {}
-    taskPointRows?.forEach(row => {
+    taskPointRows?.forEach((row: any) => {
       totalPointsMap[row.member_id] = (totalPointsMap[row.member_id] || 0) + (row.points || 0)
       taskCountMap[row.member_id] = (taskCountMap[row.member_id] || 0) + 1
     })
 
-    const emailMap: Record<string, string> = {}
-    usersData?.users?.forEach(user => {
-      if (user.email) {
-        emailMap[user.id] = user.email
-      }
-    })
-
-    // Map members with their data
-    const membersWithData = profiles.map(member => ({
+    // Map members with their public data
+    const membersWithData = profiles.map((member: any) => ({
       ...member,
-      email: emailMap[member.id] || null,
       contributed_projects: Array(contributionCounts[member.id] || 0).fill({}),
       posts_count: postCounts[member.id] || 0,
       certificate_count: certCounts[member.id] || 0,
@@ -112,7 +111,7 @@ export async function GET(request: NextRequest) {
     }))
 
     // Sort: Admins first, then by total points
-    const sortedMembers = membersWithData.sort((a, b) => {
+    const sortedMembers = membersWithData.sort((a: any, b: any) => {
       if (a.role === 'admin' && b.role !== 'admin') return -1
       if (a.role !== 'admin' && b.role === 'admin') return 1
       if ((b.total_points || 0) !== (a.total_points || 0)) {
@@ -125,10 +124,8 @@ export async function GET(request: NextRequest) {
       { success: true, members: sortedMembers },
       {
         headers: {
-          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
-          'Pragma': 'no-cache',
-          'Expires': '0'
-        }
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60',
+        },
       }
     )
   } catch (error: any) {

@@ -22,17 +22,22 @@ export function Motion() {
     const main = document.querySelector('main')
     if (!main) return
 
+    const seen = new WeakSet<HTMLElement>()
     const reveal = (el: Element) => {
       el.classList.remove('rv-hide')
       el.classList.add('rv-in')
       const done = (e: Event) => {
         if (e.target !== el) return
         el.classList.remove('rv-in')
+        ;(el as HTMLElement).style.removeProperty('--rv-i')
         el.removeEventListener('animationend', done)
       }
       el.addEventListener('animationend', done)
       // Safety net if the animation never fires (e.g. element hidden by CSS)
-      window.setTimeout(() => el.classList.remove('rv-in'), 2000)
+      window.setTimeout(() => {
+        el.classList.remove('rv-in')
+        ;(el as HTMLElement).style.removeProperty('--rv-i')
+      }, 2000)
     }
     const io = new IntersectionObserver(
       (entries) => {
@@ -45,11 +50,11 @@ export function Motion() {
       { rootMargin: '0px 0px -6% 0px', threshold: 0.06 }
     )
     const prepare = (el: HTMLElement, index = 0) => {
-      if (el.dataset.rv) return
-      el.dataset.rv = '1'
-      el.style.setProperty('--rv-i', String(index % 8))
+      if (seen.has(el)) return
+      seen.add(el)
       const r = el.getBoundingClientRect()
       if (r.height === 0 || (r.top < window.innerHeight && r.bottom > 0)) return // on screen already, or not laid out
+      el.style.setProperty('--rv-i', String(index % 8))
       el.classList.add('rv-hide')
       io.observe(el)
     }
@@ -70,21 +75,43 @@ export function Motion() {
       })
     }
 
+    let cancelled = false
     let frame = 0
+    let startTimer = 0
     const schedule = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(scan)
     }
-    schedule()
     const mo = new MutationObserver(schedule)
-    mo.observe(main, { childList: true, subtree: true })
+
+    // Defer DOM mutations until after initial hydration settles so streamed
+    // Server Components (e.g. routes with loading.tsx) don't report mismatches.
+    const start = () => {
+      if (cancelled) return
+      schedule()
+      mo.observe(main, { childList: true, subtree: true })
+    }
+    const onLoad = () => {
+      startTimer = window.setTimeout(start, 100)
+    }
+    if (document.readyState === 'complete') {
+      onLoad()
+    } else {
+      window.addEventListener('load', onLoad, { once: true })
+    }
 
     return () => {
+      cancelled = true
+      window.removeEventListener('load', onLoad)
+      window.clearTimeout(startTimer)
       cancelAnimationFrame(frame)
       mo.disconnect()
       io.disconnect()
       // Never leave anything hidden behind when leaving the page
-      main.querySelectorAll('.rv-hide').forEach((el) => el.classList.remove('rv-hide'))
+      main.querySelectorAll('.rv-hide').forEach((el) => {
+        el.classList.remove('rv-hide')
+        ;(el as HTMLElement).style.removeProperty('--rv-i')
+      })
     }
   }, [pathname])
 

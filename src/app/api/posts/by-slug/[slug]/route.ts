@@ -115,12 +115,22 @@ export async function GET(
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      post,
-      blocks: blocks || [],
-      user_has_upvoted: userHasUpvoted
-    })
+    const isPublicPublished = !userId && (post as any).status === 'published'
+    return NextResponse.json(
+      {
+        success: true,
+        post,
+        blocks: blocks || [],
+        user_has_upvoted: userHasUpvoted
+      },
+      {
+        headers: {
+          'Cache-Control': isPublicPublished
+            ? 'public, s-maxage=300, stale-while-revalidate=60'
+            : 'private, no-store',
+        },
+      }
+    )
 
   } catch (error) {
     console.error('Error fetching post by slug:', error)

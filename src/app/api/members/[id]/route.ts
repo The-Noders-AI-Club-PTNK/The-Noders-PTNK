@@ -109,12 +109,19 @@ export async function GET(
       task_stats: taskStats,
     }
 
-    return NextResponse.json({
-      success: true,
-      member,
-      task_stats: taskStats,
-      total_points: totalPoints,
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        member,
+        task_stats: taskStats,
+        total_points: totalPoints,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60',
+        },
+      }
+    )
   } catch (error) {
     console.error('Error fetching member detail:', error)
     return NextResponse.json(

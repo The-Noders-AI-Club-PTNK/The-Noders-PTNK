@@ -3,6 +3,12 @@ import { Metadata } from 'next'
 import { createClient } from '@/lib/supabase'
 import { generateMetadata as generateSEOMetadata, generateProjectSchema, generateBreadcrumbSchema } from '@/lib/seo'
 
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  return []
+}
+
 interface Props {
   params: { id: string }
   children: React.ReactNode

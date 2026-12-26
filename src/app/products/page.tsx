@@ -36,7 +36,7 @@ async function getInitialProjects(): Promise<ProductListItem[]> {
   }
 }
 
-export const revalidate = 60
+export const revalidate = 3600
 
 export default async function ProjectsPage() {
   const initialProjects = await getInitialProjects()

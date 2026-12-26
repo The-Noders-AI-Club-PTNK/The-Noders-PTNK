@@ -8,8 +8,8 @@ import { createClient } from '@/lib/supabase'
 import { CONTESTS, PROGRAM_TOTALS } from '@/lib/programs'
 import { Container, Mono, PrimaryLink, SecondaryLink, SectionHeader, SectionTitle, TextLink } from '@/components/editorial'
 
-// Revalidate every 60 seconds (ISR)
-export const revalidate = 60
+// Revalidate every hour (on-demand revalidatePath runs on post/product edits)
+export const revalidate = 3600
 
 export const metadata = generateSEOMetadata({
   title: 'Home',

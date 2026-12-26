@@ -1,7 +1,7 @@
 export const PRODUCTION_DOMAINS = {
   mainSite: 'https://www.thenodersptnk.com/',
   mainSiteHost: 'thenodersptnk.com',
-  competitionPlatform: 'https://the-noders-competition-platform.vercel.app/',
+  competitionPlatform: 'https://the-noders-platform.vercel.app/',
   competitionPlatformHost: 'the-noders-competition-platform.vercel.app',
 } as const
 

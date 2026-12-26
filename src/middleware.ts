@@ -8,8 +8,21 @@ import { RESERVED_SLUGS, SLUG_PATTERN } from '@/lib/shortLinks'
  * the site's normal 404.
  */
 export async function middleware(req: NextRequest) {
+  // Only follow short links for normal GET/HEAD navigations — skip bot POST/PUT
+  // scans, Next.js prefetches, and Server Action requests.
+  if (req.method !== 'GET' && req.method !== 'HEAD') return NextResponse.next()
+  if (
+    req.headers.get('next-router-prefetch') === '1' ||
+    req.headers.get('purpose') === 'prefetch' ||
+    req.headers.has('next-action')
+  ) {
+    return NextResponse.next()
+  }
+
   const slug = req.nextUrl.pathname.slice(1).toLowerCase()
-  if (!SLUG_PATTERN.test(slug) || RESERVED_SLUGS.has(slug)) return NextResponse.next()
+  if (slug.length > 64 || !SLUG_PATTERN.test(slug) || RESERVED_SLUGS.has(slug)) {
+    return NextResponse.next()
+  }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY

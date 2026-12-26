@@ -11,11 +11,11 @@
     },
     {
       "source": "/platform",
-      "destination": "https://the-noders-competition-platform.vercel.app/"
+      "destination": "https://the-noders-platform.vercel.app/"
     },
     {
       "source": "/platform/:path*",
-      "destination": "https://the-noders-competition-platform.vercel.app/:path*"
+      "destination": "https://the-noders-platform.vercel.app/:path*"
     }
   ]
 }

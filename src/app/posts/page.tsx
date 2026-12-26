@@ -418,9 +418,6 @@ export default function PostsPage() {
           setHasMore(data.pagination?.hasMore || false);
           setTotalCount(data.total || 0);
           setError(null);
-
-          // Refetch authors to ensure dropdown is up-to-date
-          fetchAuthors();
         } else {
           setError(data.error || "Failed to fetch posts");
         }
@@ -434,7 +431,7 @@ export default function PostsPage() {
 
     const timeoutId = setTimeout(fetchPosts, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchTerm, selectedCategory, selectedAuthor, POSTS_PER_PAGE, fetchAuthors]);
+  }, [searchTerm, selectedCategory, selectedAuthor, POSTS_PER_PAGE]);
 
   // Load more posts (infinite scroll)
   const loadMorePosts = async () => {

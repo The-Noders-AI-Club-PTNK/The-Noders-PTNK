@@ -8,9 +8,8 @@ export const metadata: Metadata = generateSEOMetadata({
   url: '/members',
 })
 
-// Force dynamic rendering, disable all caching
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+// Cache with ISR (1 hour) instead of forcing SSR on every request
+export const revalidate = 3600
 
 export default function MembersLayout({
   children,

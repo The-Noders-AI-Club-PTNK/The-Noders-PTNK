@@ -10,7 +10,11 @@ import { CONTESTS, contestResultsFor, MemberContestResult } from '@/lib/programs
 import { ordinal } from '@/lib/memberSummary'
 import { getCertificate } from '@/lib/verify'
 
-export const revalidate = 300
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  return []
+}
 
 type Params = { params: Promise<{ id: string }> }
 

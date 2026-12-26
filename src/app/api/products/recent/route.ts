@@ -68,10 +68,8 @@ export async function GET(request: NextRequest) {
       total: transformedProjects.length
     }, {
       headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
-        'Pragma': 'no-cache',
-        'Expires': '0'
-      }
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60',
+      },
     })
   } catch (error) {
     console.error('Error fetching Recent Products:', error)

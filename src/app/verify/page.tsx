@@ -5,7 +5,7 @@ import { PRODUCTION_DOMAINS, SOCIAL_LINKS, SITE_CONFIG } from '@/lib/constants'
 import { formatMonth } from '@/lib/dashboard'
 import { getCertificateStats } from '@/lib/verify'
 
-export const revalidate = 300
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Verify a certificate',

@@ -92,7 +92,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className={`${beVietnamPro.variable} ${jetbrainsMono.variable} ${shrikhand.variable} font-sans bg-dark-bg text-text-primary min-h-screen flex flex-col`}>
+      <body suppressHydrationWarning className={`${beVietnamPro.variable} ${jetbrainsMono.variable} ${shrikhand.variable} font-sans bg-dark-bg text-text-primary min-h-screen flex flex-col`}>
         <ToastProvider>
           <ConfirmProvider>
             <AuthProvider>

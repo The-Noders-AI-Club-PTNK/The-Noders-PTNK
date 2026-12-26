@@ -127,6 +127,7 @@ export function Header() {
                     </div>
                     <Link
                       href="/dashboard"
+                      prefetch={false}
                       onClick={() => setShowUserMenu(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-white/[0.04] transition-colors"
                     >
@@ -136,6 +137,7 @@ export function Header() {
                     {isAdmin && (
                       <Link
                         href="/admin"
+                        prefetch={false}
                         onClick={() => setShowUserMenu(false)}
                         className="flex items-center gap-2.5 px-4 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-white/[0.04] transition-colors"
                       >
@@ -158,6 +160,7 @@ export function Header() {
             ) : (
               <Link
                 href="/login"
+                prefetch={false}
                 className="inline-flex min-h-[42px] items-center rounded-md border border-[#3A3F4B] px-4 text-[15px] font-medium text-text-primary hover:border-text-tertiary transition-colors"
               >
                 Sign in

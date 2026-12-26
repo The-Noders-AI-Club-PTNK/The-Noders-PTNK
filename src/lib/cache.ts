@@ -17,6 +17,11 @@ class SimpleCache<T = any> {
   }
 
   set(key: string, data: T): void {
+    // Prune expired entries lazily instead of running a background setInterval
+    // inside serverless/Fluid Compute function instances.
+    if (this.cache.size >= 200) {
+      this.cleanup()
+    }
     this.cache.set(key, {
       data,
       timestamp: Date.now()
@@ -58,14 +63,6 @@ class SimpleCache<T = any> {
 // Create cache instances
 export const ownershipCache = new SimpleCache<{ authorized: boolean; error?: string }>(60) // 60 seconds
 export const postMetadataCache = new SimpleCache<any>(30) // 30 seconds
-
-// Cleanup every 5 minutes
-if (typeof setInterval !== 'undefined') {
-  setInterval(() => {
-    ownershipCache.cleanup()
-    postMetadataCache.cleanup()
-  }, 5 * 60 * 1000)
-}
 
 // Helper function to create cache key for post ownership
 export function createOwnershipKey(postId: string, userId: string): string {
